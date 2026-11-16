@@ -92,6 +92,8 @@ The update form and the staff screen are in English only, since program and Pare
 
 - Have a native Spanish speaker at Parent Possible review the Spanish text, including the new enrollment wording ("Acepta familias nuevas", "Lista de espera", "Llame para preguntar si hay cupo").
 - Agree with Parent Possible who reviews update requests, and how often sites are asked to confirm enrollment.
+- Redeploy the Apps Script backend after running `python3 scripts/build.py` with `apps-script/config.json`. It now finds sites by their stable `key` instead of their position in the list, and skips referral emails that staff have marked as bouncing. The finder sends both, so the backend deployed now keeps working until then.
+- When `data/sites.json` changes (a new site, a new email, a bouncing email), rebuild and redeploy the backend too, since it keeps its own copy of each site's email.
 - Give the update form somewhere to send requests, put the staff screen behind a login, and remove the "Prototype for review" banners in `src/update.html` and `src/admin.html` (see "What is still a prototype").
 
 - The interest form is a mock. It shows the email it would send but doesn't send anything. Sending needs a form service (for example Formspree or a WordPress form plugin like Gravity Forms) and Parent Possible's intake email for the CC.

@@ -1,4 +1,5 @@
-"""Build the three pages from their templates and the JSON files in data/.
+"""Build the three pages from their templates and the JSON files in data/, and the
+Apps Script backend (apps-script/Code.gs) from apps-script/Code.template.gs.
 
     index.html   the finder families use              (from template.html)
     update.html  the form sites use to send updates   (from src/update.html)
@@ -7,6 +8,9 @@
 Usage (from the repo root):
     python3 scripts/clean.py "Site Update 2025-26.xlsx" > data/sites.json
     python3 scripts/build.py
+
+Code.gs needs apps-script/config.json (not committed, since it holds email
+addresses). Copy apps-script/config.example.json to start one.
 """
 import hashlib
 import json
@@ -26,6 +30,8 @@ fill = {
     '__DATA_VERSION__': hashlib.sha1(sites.encode('utf-8')).hexdigest()[:10],
     '__SHARED__': read('src/shared.js'),
     '__BASE_CSS__': read('src/base.css'),
+    # The Google Apps Script web app that receives "I'm interested" requests.
+    '__FORM_URL__': os.environ.get('FORM_URL', read('apps-script/form-url.txt').strip()),
 }
 
 for source, target in (('template.html', 'index.html'), ('src/update.html', 'update.html'), ('src/admin.html', 'admin.html')):
@@ -38,3 +44,23 @@ for source, target in (('template.html', 'index.html'), ('src/update.html', 'upd
     with open(os.path.join(root, target), 'w', encoding='utf-8') as f:
         f.write(page)
     print('Wrote ' + target)
+
+# Apps Script backend: the server keeps its own site -> email list, so the form
+# can only ever email the sites in data/sites.json. Sites are looked up by their
+# stable key, since ids shift when staff add or remove a listing. An email marked
+# as bouncing on the staff screen is left out, so those requests go to Parent Possible.
+cfg_path = os.path.join(root, 'apps-script/config.json')
+if os.path.exists(cfg_path):
+    cfg = json.load(open(cfg_path, encoding='utf-8'))
+    backend_sites = {s['key']: {'name': s['name'], 'program': s['program'],
+                                'email': '' if s.get('emailBounced') else s['email']}
+                     for s in json.loads(sites)}
+    gs = (read('apps-script/Code.template.gs')
+          .replace('__TEST_EMAIL__', cfg['test_email'])
+          .replace('__INTAKE_EMAIL__', cfg['intake_email'])
+          .replace('__SITES__', json.dumps(backend_sites, indent=2, ensure_ascii=False)))
+    with open(os.path.join(root, 'apps-script/Code.gs'), 'w', encoding='utf-8') as f:
+        f.write(gs)
+    print('Wrote apps-script/Code.gs')
+else:
+    print('Skipped apps-script/Code.gs (no apps-script/config.json)')
