@@ -11,7 +11,7 @@
   --accent:#e8603c; --accent-hover:#d24f2c; --accent-ink:#ffffff; --accent-light:#ffb497;
   --teal:#2e7f86; --teal-dark:#1f5f66; --teal-deep:#174a50; --teal-soft:#e3f1f2;
   --pat:#2e7f86; --pat-soft:#e3f1f2; --hippy:#c4491f; --hippy-soft:#fdebe4;
-  --map-empty:#eef2f2; --map-cover:#5fa6ac; --map-sel:#e8603c; --map-stroke:#ffffff;
+  --map-empty:#eef2f2; --map-cover:#5f7488; --map-hover:#3a4a5b; --map-sel:#f2b134; --map-label:#1f2b38; --map-stroke:#ffffff;
   --warn-soft:#fdf1ec; --focus:#2e7f86;
   --ok:#256b43; --ok-soft:#e2f3e8; --wait:#7d5200; --wait-soft:#fcefcf; --shut:#8c342a; --shut-soft:#f8e5e2; --unk:#566163; --unk-soft:#edf1f1;
   --f-display:"Montserrat", "Avenir Next", "Segoe UI", sans-serif;
@@ -54,9 +54,9 @@ a:hover{color:var(--accent)}
 .mapbox svg{width:100%;height:auto;display:block}
 .mapbox path{fill:var(--map-empty);stroke:var(--map-stroke);stroke-width:1;transition:fill .15s}
 .mapbox path.on{fill:var(--map-cover);cursor:pointer}
-.mapbox path.on:hover{fill:var(--teal-dark)}
+.mapbox path.on:hover{fill:var(--map-hover)}
 .mapbox path.sel,.mapbox path.sel:hover{fill:var(--map-sel)}
-.mapbox text{font-family:var(--f-body);font-size:12.5px;font-weight:700;fill:#ffffff;pointer-events:none;text-anchor:middle;paint-order:stroke;stroke:var(--teal-deep);stroke-width:3px;stroke-linejoin:round}
+.mapbox text{font-family:var(--f-body);font-size:12.5px;font-weight:700;fill:#ffffff;pointer-events:none;text-anchor:middle;paint-order:stroke;stroke:var(--map-label);stroke-width:3px;stroke-linejoin:round}
 .maptip{position:absolute;pointer-events:none;background:var(--ink);color:#ffffff;border-radius:8px;padding:6px 10px;font-size:13px;line-height:1.35;white-space:nowrap;transform:translate(-50%,calc(-100% - 12px));box-shadow:0 4px 14px rgba(20,40,40,.18)}
 .maptip b{display:block;font-weight:700}
 .maptip span{color:#cfe3e5}
