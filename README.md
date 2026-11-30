@@ -15,6 +15,7 @@ Built by Duke Global Research and Consulting for Parent Possible, fall 2026.
 | `data/co_zips.json` | Each Colorado ZIP code and the counties it falls in (HUD ZIP-to-county crosswalk). Rebuild with `scripts/make-zips.py`. |
 | `scripts/` | Scripts that rebuild the data and the page. |
 | `wordpress-plugin/` | A small WordPress plugin that puts the finder on any page with `[program_finder]`. |
+| `stories/` | The family stories board, fed by a Google Sheet. See `stories/README.md`. Live at https://doumifrog.github.io/ppp-finder/stories/. |
 
 ## Update the site list
 

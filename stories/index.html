@@ -1,0 +1,395 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Family Stories</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday, warm; matches parentpossible.org (white, coral headings, gray Montserrat text, teal stat boxes and outlined buttons)
+   IDEA a draft big board of story cards; a card tilts off the board and its full story opens beside it
+   PICTURE the board: tall cards with a warm head, portrait on a role-colour block
+   COLOUR white ground, warm cream card heads, role colours coral / teal / plum / gold (shared with the Program Finder), deep teal for controls and the closing band
+   TYPE Montserrat throughout, like the main site
+   LAYOUT intro with one action, sticky filter bar, 4/3/2/1 board, teal closing band */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#121414);--card:light-dark(#ffffff,#1b1e1f);--ink:light-dark(#4a4a4a,#e6e8e8);--strong:light-dark(#2f2f2f,#f4f4f4);--muted:light-dark(#666666,#a9afb0);--line:light-dark(#e3e6e7,#2e3435);--soft:light-dark(#f6f9fa,#191d1e);
+--coral:light-dark(#e45f3c,#f07c5a);--teal:light-dark(#2a7d8e,#67b1c1);--tealbox:light-dark(#3e93a5,#2a6f7e);
+--warm1:light-dark(#fbe0c8,#4a3020);--warm2:light-dark(#fdf1e7,#251d18);
+--on:var(--teal);--on-ink:light-dark(#ffffff,#0d1c1e);
+--parent:#ec6545;--visitor:#67b1c1;--super:#6e5aa0;--partner:#e3a33a;
+--accent:var(--teal);--focus:light-dark(#2a7d8e,#8fd0d5)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Montserrat,system-ui,sans-serif;overflow-x:clip}
+.pad{padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1320px;margin:0 auto}
+a{color:inherit}
+:focus-visible{outline:3px solid var(--focus);outline-offset:3px}
+.skip{position:absolute;left:-999px;top:8px;background:var(--on);color:var(--on-ink);padding:10px 14px;border-radius:8px;z-index:20}
+.skip:focus{left:16px}
+/* intro */
+.intro{padding-block:40px 24px}
+h1{color:var(--coral);font-weight:700;font-size:clamp(34px,4.6vw,52px);line-height:1.05;letter-spacing:-.02em;margin:0 0 14px}
+.lede{margin:0 0 22px;font-size:clamp(17px,1.5vw,19px);max-width:56ch}
+.ctas{display:flex;flex-wrap:wrap;gap:10px}
+.btn{font:600 16px Montserrat,sans-serif;min-height:48px;padding:11px 22px;border-radius:4px;border:2px solid var(--teal);background:var(--card);color:var(--teal);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
+.btn:hover{background:color-mix(in srgb,var(--teal) 8%,var(--card))}
+.btn.go{background:var(--teal);border-color:var(--teal);color:var(--on-ink)}
+.btn.go:hover{filter:brightness(1.08)}
+.btn:disabled{opacity:.35;cursor:default}
+.samplenote{margin:16px 0 0;font-size:13px;color:var(--muted)}
+/* filter bar */
+body::before{content:"";position:fixed;left:0;right:0;top:0;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:11}
+.bar{position:sticky;top:env(safe-area-inset-top,0px);z-index:10;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(8px);padding-block:12px;border-bottom:1px solid transparent;transition:border-color .2s}
+.bar.stuck{border-bottom-color:var(--line);box-shadow:0 6px 16px #0000000d}
+.barin{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.pills{display:flex;gap:2px;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:4px;overflow-x:auto;scrollbar-width:none;max-width:100%}
+.pill{flex:none;font:500 14px Montserrat,sans-serif;color:var(--ink);background:none;border:0;border-radius:999px;padding:9px 12px;min-height:40px;cursor:pointer;white-space:nowrap;display:flex;align-items:center;gap:7px}
+.pill i{width:10px;height:10px;border-radius:50%;background:var(--c)}
+.pill:hover{background:color-mix(in srgb,var(--on) 10%,transparent)}
+.pill[aria-pressed=true]{background:var(--on);color:var(--on-ink)}
+.sel{flex:none;font:500 14px Montserrat,sans-serif;color:var(--ink);background-color:var(--card);border:1px solid var(--line);border-radius:999px;padding:10px 34px 10px 14px;min-height:46px;appearance:none;cursor:pointer;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%23777' stroke-width='2' fill='none'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 15px center}
+.sel.set{background-color:var(--on);color:var(--on-ink);border-color:var(--on)}
+.result{margin-left:auto;font-size:14px;color:var(--muted)}
+@media(max-width:1340px){.result{display:none}}
+@media(max-width:1240px){.slot{scroll-margin-top:140px}}
+/* board */
+main{padding-block:20px 40px}
+.board{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:24px;grid-auto-flow:dense;perspective:1400px}
+@media(max-width:1150px){.board{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:820px){.board{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}}
+@media(max-width:500px){.board{grid-template-columns:minmax(0,1fr)}}
+.slot{scroll-margin-top:84px}
+@media(max-width:500px){.slot{scroll-margin-top:124px}}
+.tc{all:unset;box-sizing:border-box;display:block;width:100%;cursor:pointer;background:linear-gradient(180deg,var(--warm2),var(--card) 40%);border:1px solid var(--line);border-radius:22px;padding:20px 20px 22px;box-shadow:0 1px 2px #00000012,0 8px 22px #00000010;transition:transform .35s cubic-bezier(.2,.8,.2,1),box-shadow .35s,background .35s;transform-origin:50% 60%;position:relative}
+.tc:hover,.tc:focus-visible{transform:translateY(-10px) rotate(-3deg);box-shadow:0 24px 44px #0000002b;background:linear-gradient(180deg,var(--warm1),var(--card) 48%)}
+.tc:focus-visible{outline:3px solid var(--focus);outline-offset:4px}
+@media(hover:none){.tc:active{transform:translateY(-6px) rotate(-3deg);background:linear-gradient(180deg,var(--warm1),var(--card) 48%)}}
+.top{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.tag{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;line-height:1;padding:6px 10px;border-radius:999px;white-space:nowrap}
+.tag.p-PAT{background:#5e4b91;color:#fff}
+.tag.p-HIPPY{background:#c94a2b;color:#fff}
+.tag.p-Vroom{background:#e3a33a;color:#2f2208}
+.tag.r{background:color-mix(in srgb,var(--c) 16%,var(--card));color:var(--strong)}
+.tag.r i{width:9px;height:9px;border-radius:50%;background:var(--c)}
+.tag.es{border:1.5px solid var(--teal);color:var(--teal);padding:4.5px 9px}
+/* view toggle */
+.views{flex:none;display:flex;gap:2px;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:4px}
+.views button{font:600 14px Montserrat,sans-serif;color:var(--ink);background:none;border:0;border-radius:999px;padding:9px 14px;min-height:40px;cursor:pointer;white-space:nowrap}
+.views button[aria-pressed=true]{background:var(--coral);color:#fff}
+.views button:hover:not([aria-pressed=true]){background:var(--soft)}
+/* quick view: compact cards, no photo */
+.board.quick{grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
+.board.quick .slot:not(.open) .tc{padding:16px 18px 16px;border-radius:16px;background:linear-gradient(180deg,var(--warm2),var(--card) 70%)}
+.board.quick .slot:not(.open) .ph{display:none}
+.board.quick .slot:not(.open) .tn{margin:12px 0 2px;font-size:20px}
+.board.quick .slot:not(.open) .td{margin:0}
+.board.quick .slot:not(.open) .read{margin-top:10px}
+.board.quick .slot:not(.open) .tc:hover{transform:translateY(-4px) rotate(-1.5deg)}
+.tn{color:var(--strong);font-weight:700;font-size:clamp(20px,1.9vw,24px);line-height:1.15;letter-spacing:-.015em;margin:16px 0 4px}
+.td{font-size:14px;color:var(--muted);margin:0 0 16px}
+.ph{position:relative;aspect-ratio:4/5;border-radius:12px;overflow:hidden;background:var(--c)}
+.ph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:transform .5s ease}
+.tc:hover .ph img{transform:scale(1.05)}
+.ini{position:absolute;inset:0;display:grid;place-items:center;font:700 clamp(64px,8vw,104px) Montserrat,sans-serif;color:#fff;letter-spacing:-.03em}
+.slot[data-r=partner] .ini,.slot[data-r=visitor] .ini{color:#1f3237}
+.read{display:block;margin-top:14px;font-size:15px;font-weight:600;color:var(--teal)}
+.slot.open .read{display:none}
+/* open story */
+.slot.open{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,4fr) minmax(0,7fr);gap:clamp(24px,5vw,72px);align-items:start;padding-block:12px 20px;border-block:1px solid var(--line)}
+.slot.open .left{position:sticky;top:96px;padding:16px 10px}
+.slot.open .tc{transform:rotate(-5deg);box-shadow:0 28px 54px #00000030;background:linear-gradient(180deg,var(--warm1),var(--card) 48%);cursor:default;max-width:400px;margin:0 auto}
+.rep{padding-top:16px;position:relative}
+.tools{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px;padding-right:56px}
+.chip{font-size:13px;font-weight:500;color:var(--muted);background:var(--soft);border:1px solid var(--line);border-radius:4px;padding:3px 10px}
+.big{font:800 clamp(40px,5.2vw,72px)/1 Montserrat,sans-serif;color:var(--coral);text-transform:uppercase;letter-spacing:-.02em;margin:0 0 20px;overflow-wrap:anywhere}
+.big:focus{outline:none}
+.desc{font-size:clamp(17px,1.5vw,19px);line-height:1.6;color:var(--muted);margin:0;max-width:52ch;padding-left:16px;border-left:4px solid var(--c)}
+.lead{font-size:clamp(19px,1.8vw,23px);line-height:1.55;margin:28px 0 26px;max-width:42ch}
+.lead b{font-weight:700;color:var(--strong)}
+.story h3{font-size:24px;font-weight:500;color:var(--coral);margin:0 0 6px}
+.story p{font-size:18px;line-height:1.75;margin:0 0 16px;max-width:62ch}
+.next{margin-top:28px;background:var(--soft);border:1px solid var(--line);border-radius:18px;padding:22px}
+.next h3{margin:0 0 4px;font-size:22px;font-weight:500;color:var(--coral)}
+.next p{margin:0 0 16px;color:var(--muted)}
+.nav{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:16px}
+.cnt{margin-left:auto;color:var(--muted);font-size:14px}
+.x{position:absolute;right:0;top:12px;width:46px;height:46px;border-radius:50%;border:2px solid var(--teal);background:var(--card);color:var(--teal);font-size:24px;cursor:pointer}
+.x:hover{background:var(--soft)}
+.copied{font-size:14px;color:var(--muted)}
+.empty{grid-column:1/-1;padding:40px;text-align:center;color:var(--muted);border:2px dashed var(--line);border-radius:22px}
+/* share + closing */
+.close{background:var(--tealbox);color:#fff;padding-block:clamp(36px,5vw,60px);margin-top:48px}
+.close .wrap{display:flex;flex-wrap:wrap;gap:20px 40px;align-items:center;justify-content:space-between}
+.close h2{margin:0 0 6px;font-size:clamp(26px,3vw,36px);font-weight:700;letter-spacing:-.02em;line-height:1.1}
+.close p{margin:0;max-width:56ch;opacity:.9}
+.close .btn.go{background:#fff;color:#1f5f6c;border-color:#fff}
+.sheet{margin-top:40px;border-top:1px solid var(--line);padding-top:20px}
+.sheet summary{cursor:pointer;font-weight:700;font-size:17px}
+.sheet p{color:var(--muted);max-width:70ch}
+.scroll{overflow-x:auto;border:1px solid var(--line);border-radius:12px}
+table{border-collapse:collapse;font-size:13px;width:100%}
+th,td{padding:7px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top;white-space:nowrap}
+th{background:var(--soft)}
+td.w{white-space:normal;min-width:220px}
+tr.off td{color:var(--muted);text-decoration:line-through}
+@media(max-width:900px){.intro{grid-template-columns:minmax(0,1fr);gap:24px}}
+@media(max-width:820px){.slot.open{grid-template-columns:minmax(0,1fr)}.slot.open .left{position:static;max-width:290px;margin:0 auto;padding:16px 10px 0}.rep{padding-top:0}.x{top:-4px}.cnt{width:100%;margin:0;order:-1}.result{width:100%;margin:0}}
+@media(max-width:500px){.barin{gap:8px}.views{flex:1 1 100%}.views button{flex:1}.pills{flex:1 1 100%}.sel{flex:1 1 0;min-height:44px;padding-left:14px}.result{display:none}.ctas .btn{flex:1 1 100%;justify-content:center}}
+@media(prefers-reduced-motion:reduce){.tc,.ph img{transition:none}.tc:hover,.tc:focus-visible,.tc:active{transform:none}.slot.open .tc{transform:none}}
+</style>
+</head>
+<body>
+
+<a class="skip" href="#board">Skip to stories</a>
+
+<section class="pad"><div class="wrap intro">
+  <div>
+    <h1>Stories from Colorado families</h1>
+    <p class="lede">Home visiting programs like Parents as Teachers and HIPPY send a trained visitor to families with young children, at home, at no cost. Here's what that looks like from parents, home visitors, site staff and partners.</p>
+    <div class="ctas">
+      <a class="btn go" href="https://doumifrog.github.io/ppp-finder/" target="_blank" rel="noopener">Find a program near you</a>
+    </div>
+  </div>
+  <p class="samplenote" id="note" hidden></p>
+</div></section>
+
+<div class="bar pad" id="bar"><div class="wrap barin">
+  <div class="views" id="views" role="group" aria-label="View"><button data-v="quick" aria-pressed="false">Quick view</button><button data-v="cards" aria-pressed="true">Cards</button></div>
+  <nav class="pills" id="pills" aria-label="Whose story"></nav>
+  <select class="sel" id="lang" aria-label="Filter by language"><option value="all">Any language</option><option value="English">English</option><option value="Spanish">Español</option></select>
+  <select class="sel" id="prog" aria-label="Filter by program"><option value="all">All programs</option><option value="PAT">PAT</option><option value="HIPPY">HIPPY</option><option value="Vroom">Vroom</option></select>
+  <span class="result" id="result" aria-live="polite"></span>
+</div></div>
+
+<main class="pad">
+  <div class="wrap">
+    <div class="board" id="board" tabindex="-1"></div>
+
+  </div>
+</main>
+
+<section class="close pad"><div class="wrap">
+  <div>
+    <h2>Ready to see what's near you?</h2>
+    <p>Search by county to see which Parents as Teachers and HIPPY sites serve your area, and let a site know you're interested.</p>
+  </div>
+  <a class="btn go" href="https://doumifrog.github.io/ppp-finder/" target="_blank" rel="noopener">Find a program near you</a>
+</div></section>
+
+<div style="height:48px"></div>
+
+<script>
+{
+/* ---- Settings ----
+   FEED_URL is the Apps Script web app link (ends in /exec). Leave it blank to show the sample stories. */
+const FEED_URL = "";
+const FINDER = "https://doumifrog.github.io/ppp-finder/";
+const ROLES = {
+  "parent": { label: "Parent", tab: "Parents", v: "--parent", k: "parent" },
+  "home visitor": { label: "Home visitor", tab: "Home visitors", v: "--visitor", k: "visitor" },
+  "site supervisor": { label: "Site supervisor", tab: "Site supervisors", v: "--super", k: "super" },
+  "partner": { label: "Partner", tab: "Partners", v: "--partner", k: "partner" }
+};
+const PEOPLE = {
+  duo:    [[118, 120, 1, "#6b4030", "#f4efe6", "#2a1d18"], [210, 205, .62, "#8a5338", "#ffd166", "#2a1d18"]],
+  pair:   [[95, 140, .85, "#4a2f24", "#f4efe6", "#1d1512"], [215, 130, .9, "#c58c66", "#1f2a44", "#5a3a22"], [158, 230, .5, "#7a4a33", "#ffd166", "#1d1512"]],
+  solo:   [[150, 115, 1.15, "#9a6a4e", "#f4efe6", "#2a1d18"]],
+  father: [[125, 118, 1.05, "#3d2a20", "#1f2a44", "#161010"], [215, 210, .6, "#5b3a29", "#f4efe6", "#161010"]],
+  family: [[100, 130, .9, "#e0b08a", "#1f2a44", "#7a4a22"], [205, 122, .95, "#c58c66", "#f4efe6", "#3b2516"], [152, 235, .5, "#d9a57f", "#ffd166", "#7a4a22"]]
+};
+function portrait(k) {
+  let g = "";
+  PEOPLE[k].forEach(([x, y, z, skin, shirt, hair]) => {
+    const r = 40 * z, w = 92 * z;
+    g += `<path d="M${x - w} 400 C${x - w} ${y + 95 * z} ${x - w * .55} ${y + 62 * z} ${x} ${y + 62 * z} C${x + w * .55} ${y + 62 * z} ${x + w} ${y + 95 * z} ${x + w} 400Z" fill="${shirt}"/>`;
+    g += `<rect x="${x - 13 * z}" y="${y + 28 * z}" width="${26 * z}" height="${40 * z}" rx="${8 * z}" fill="${skin}"/>`;
+    g += `<circle cx="${x}" cy="${y}" r="${r}" fill="${skin}"/>`;
+    g += `<path d="M${x - r - 2} ${y + 4 * z} C${x - r - 4} ${y - r * 1.5} ${x + r + 4} ${y - r * 1.5} ${x + r + 2} ${y + 4 * z} C${x + r * .4} ${y - r * .55} ${x - r * .4} ${y - r * .55} ${x - r - 2} ${y + 4 * z}Z" fill="${hair}"/>`;
+  });
+  return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 375" preserveAspectRatio="xMidYMax slice">${g}</svg>`);
+}
+
+/* Sample stories, shown when FEED_URL is blank or the Sheet can't be reached. */
+const SAMPLE = [
+  { show: "yes", role: "parent", name: "Jane Doe", description: "", quote: "As a family we are stronger and communicate better because of her.", story: ["Our parent educator is incredible. She took the time to understand our dynamic and actively tries to help us improve on our weak points. As a family we are stronger and communicate better because of her."], photo_url: "art:family", program: "PAT", county: "", language: "English", consent: "yes", date: "" },
+  { show: "yes", role: "parent", name: "Jane Doe", description: "", quote: "Now I feel like I can request information with confidence.", story: ["The program gave me confidence to speak up for my child at school and with her therapists. Now I feel like I can request information with confidence."], photo_url: "art:duo", program: "PAT", county: "", language: "English", consent: "yes", date: "" },
+  { show: "yes", role: "parent", name: "John Doe", description: "", quote: "Without PAT, we would not have access to critical family support that we need to live as a more stable, healthy, educational and caring family.", story: ["Without PAT, we would not have access to critical family support that we need to live as a more stable, healthy, educational and caring family."], photo_url: "", program: "PAT", county: "", language: "English", consent: "yes", date: "" },
+  { show: "yes", role: "home visitor", name: "Dana K.", description: "HIPPY home visitor in Denver for six years. Visits about 15 families a week, mostly in northeast Denver.", quote: "My job is to notice what a family already does well and say it out loud.", story: ["I've been a home visitor for six years. Most parents expect someone to come in with a checklist. What they get is someone who sits on the floor with their kid and gets excited about the small stuff.", "HIPPY gives us a weekly activity packet, and we role-play it with the parent first so they're the one teaching, not me.", "The best visits are when a parent shows me something new their child figured out before I can even sit down."], photo_url: "art:pair", program: "HIPPY", county: "Denver", language: "English", consent: "yes", date: "2026-08-02" },
+  { show: "yes", role: "parent", name: "Jane Doe", description: "", quote: "I have learned strategies to parent that I didn't know before.", story: ["I absolutely love the Parents as Teachers program! It has helped me become a better parent. My parent educator has helped me get food, diapers and so many other items for my home and child. I have learned strategies to parent that I didn't know before."], photo_url: "art:duo", program: "PAT", county: "", language: "English", consent: "yes", date: "" },
+  { show: "yes", role: "parent", name: "Jane Doe", description: "", quote: "They want to read them over and over.", story: ["Our daughters cherish the HIPPY Books and will never let them go. They want to read them over and over. It has given both girls strong imaginations and confidence with books and a love for bedtime to read together. Its something I never expected and am so thankful for!"], photo_url: "art:family", program: "HIPPY", county: "", language: "English", consent: "yes", date: "" },
+  { show: "yes", role: "parent", name: "John Doe", description: "", quote: "Everything, literally everything about this program has been helpful and amazing for my family.", story: ["Everything, literally everything about this program has been helpful and amazing for my family."], photo_url: "art:father", program: "PAT", county: "", language: "English", consent: "yes", date: "" },
+  { show: "yes", role: "site supervisor", name: "Rosa M.", description: "Runs a Parents as Teachers site that covers all of Weld County, with a team of eight home visitors.", quote: "We get referrals from the clinic now because families tell each other about us.", story: ["When I started, most of our families came from flyers. Now about half come because a friend or cousin was in the program.", "We cover Weld County, which means a lot of driving. Some visitors spend more time in the car than in homes, so we plan routes by town.", "What I watch most closely is whether families stay. If they stay a year, the visits are working."], photo_url: "art:solo", program: "PAT", county: "Weld", language: "English, Spanish", consent: "yes", date: "2026-07-21" },
+  { show: "yes", role: "parent", name: "John Doe", description: "", quote: "He gets really excited that he gets to do something new every week.", story: ["I like how easy it is to follow the lessons. I like that it's varied. He gets really excited that he gets to do something new every week."], photo_url: "art:father", program: "HIPPY", county: "", language: "English", consent: "yes", date: "" },
+  { show: "yes", role: "parent", name: "Jane Doe", description: "", quote: "I feel it gives me a reset button.", story: ["I feel it gives me a reset button. I get overwhelmed with what I have to teach the kids, how to manage my home & somehow take care of myself. The class helps me to prioritize and prepare to make happy memories."], photo_url: "", program: "PAT", county: "", language: "English", consent: "yes", date: "" },
+  { show: "yes", role: "parent", name: "Jane Doe", description: "", quote: "Que estamos mas involucrados, hacemos mas actividades en familia y usamos menos tegnologia.", story: ["Que estamos mas involucrados, hacemos mas actividades en familia y usamos menos tegnologia."], photo_url: "art:duo", program: "HIPPY", county: "", language: "Spanish", consent: "yes", date: "" },
+  { show: "yes", role: "partner", name: "Lee W.", description: "Practice manager at a pediatric clinic in Grand Junction that put up Vroom posters in 2025.", quote: "The Vroom posters in our waiting room start conversations we couldn't start ourselves.", story: ["We're a small pediatric clinic in Grand Junction. Parents wait twenty minutes on average, usually on their phones.", "Since the Vroom posters went up, I see parents reading the tips out loud and trying them with their kids right there in the chairs.", "Our nurses now hand out the Program Finder link at well-child visits."], photo_url: "", program: "Vroom", county: "Mesa", language: "English", consent: "yes", date: "2026-06-10" },
+  { show: "yes", role: "parent", name: "Jane Doe", description: "", quote: "PAT is more than just an education program – it's family support.", story: ["My parent educator is all heart. She advocates for her families, not just her kids. As a single mom, she checks in on me and my mental health. There were times that I thought about exiting the program… but I stayed because of her. At these appts, I was seen and heard too. My experience with PAT has been more than just handouts, activities, and books… PAT is more than just an education program – it's family support."], photo_url: "art:solo", program: "PAT", county: "", language: "English", consent: "yes", date: "" },
+  { show: "yes", role: "parent", name: "Jane Doe", description: "", quote: "I have enjoyed watching my daughter go from a shy toddler and turn into to a smart little girl.", story: ["I have enjoyed watching my daughter go from a shy toddler and turn into to a smart little girl."], photo_url: "art:duo", program: "HIPPY", county: "", language: "English", consent: "yes", date: "" },
+  { show: "yes", role: "parent", name: "John Doe", description: "", quote: "It has been such a fun way to build attachment with my son.", story: ["The activities are the best! I love the way that they are created to use items from our homes and they are not expensive. It has been such a fun way to build attachment with my son."], photo_url: "art:father", program: "PAT", county: "", language: "English", consent: "yes", date: "" },
+  { show: "yes", role: "home visitor", name: "Luz P.", description: "Bilingual Parents as Teachers home visitor in Colorado Springs, working mostly with Spanish-speaking families.", quote: "When I knock and say hola, you can see the parent relax.", story: ["Many of my families speak Spanish at home and worry that will hold their kids back. I tell them the opposite: a strong first language helps with the second.", "We read the same books in both languages and talk about the pictures.", "I grew up in Colorado Springs, so I know which parks and libraries families can actually get to."], photo_url: "", program: "PAT", county: "El Paso", language: "Spanish", consent: "yes", date: "2026-10-12" },
+  { show: "yes", role: "parent", name: "Jane Doe", description: "", quote: "I have seen my husband take a bigger interest in my daughters learning.", story: ["I have seen my husband take a bigger interest in my daughters learning. I love watching them do the science and motor activities together."], photo_url: "", program: "HIPPY", county: "", language: "English", consent: "yes", date: "" },
+  { show: "yes", role: "parent", name: "Jane Doe", description: "", quote: "My husband and I have learned to communicate better and become a strong parental unit.", story: ["I have learned to find a support system. My husband and I have learned to communicate better and become a strong parental unit. I am fascinated watching my child grow and develop and learn ways from my home visitor to encourage this growth with different activities."], photo_url: "art:family", program: "PAT", county: "", language: "English", consent: "yes", date: "" },
+  { show: "yes", role: "parent", name: "John Doe", description: "", quote: "I am loving being my sons teacher and am much more confident in what I am doing to teach him.", story: ["I am loving being my sons teacher and am much more confident in what I am doing to teach him"], photo_url: "art:father", program: "HIPPY", county: "", language: "English", consent: "yes", date: "" },
+  { show: "yes", role: "site supervisor", name: "Grace H.", description: "Supervises the HIPPY site in Montrose, serving families across a large rural county.", quote: "In a rural county, the home visitor is sometimes the only outside adult a new parent sees all week.", story: ["Montrose families can be forty minutes from the nearest pediatrician. Our visitors notice things early: a speech delay, a parent who isn't sleeping.", "We connect families to the right services instead of just handing them a phone number.", "Our waitlist is the hardest part. We'd serve twice as many families if we had the staff."], photo_url: "art:solo", program: "HIPPY", county: "Montrose", language: "English", consent: "yes", date: "2026-05-28" },
+  { show: "yes", role: "parent", name: "Jane Doe", description: "", quote: "This program has helped me to be a better mom.", story: ["This program has helped me to be a better mom. I have learned ways to teach my son."], photo_url: "art:solo", program: "PAT", county: "", language: "English", consent: "yes", date: "" },
+  { show: "no", role: "parent", name: "Jane Doe", description: "", quote: "We love that it bring us together.", story: ["We love that it bring us together"], photo_url: "art:duo", program: "HIPPY", county: "", language: "English", consent: "pending", date: "" }
+];
+
+
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const slug = r => r.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") + "-" + r._n;
+const fmt = d => new Date(d + "T12:00:00").toLocaleDateString("en-US", { month: "long", year: "numeric" });
+const initials = n => n.split(/\s+/).filter(w => /^[A-Z]/.test(w)).map(w => w[0]).slice(0, 2).join("");
+const pic = r => r.photo_url.startsWith("art:") ? portrait(r.photo_url.slice(4)) : (/^https:\/\//i.test(r.photo_url) ? r.photo_url : "");
+const progName = p => ({ PAT: "Parents as Teachers", HIPPY: "HIPPY", Vroom: "Vroom partner" }[p] || p);
+const where = r => r.county ? `${progName(r.program)}, ${r.county} County` : progName(r.program);
+const autoDesc = r => r.program === "Vroom" ? `Vroom partner${r.county ? " in " + r.county + " County" : ""}.` : `${ROLES[r.role].label} in a ${progName(r.program)} program${r.county ? " in " + r.county + " County" : " in Colorado"}.`;
+const speaksEs = r => /spanish/i.test(r.language);
+
+let live = [];
+let role = "all", lang = "all", program = "all", openId = null, view = "cards";
+try { if (localStorage.getItem("ppStoriesView") === "quick") view = "quick"; } catch (e) {}
+const $ = id => document.getElementById(id);
+const board = $("board"), pills = $("pills");
+
+function renderPills() {
+  const opts = [["all", "All stories"]].concat(Object.keys(ROLES).map(k => [k, ROLES[k].tab]));
+  pills.innerHTML = opts.map(([k, l]) => `<button class="pill" data-f="${k}" aria-pressed="${k === role}">${k === "all" ? "" : `<i style="--c:var(${ROLES[k].v})" aria-hidden="true"></i>`}${l}</button>`).join("");
+}
+const shown = () => live.filter(r => (role === "all" || r.role === role) && (program === "all" || r.program === program) && (lang === "all" || (lang === "Spanish" ? speaksEs(r) : /english/i.test(r.language))));
+
+function card(r, open) {
+  const alt = r.photo_url.startsWith("art:") ? "" : `Photo of ${r.name}`;
+  const p = r.photo_url ? `<img src="${pic(r)}" alt="${esc(alt)}">` : `<span class="ini" aria-hidden="true">${esc(initials(r.name))}</span>`;
+  return `<button class="tc" ${open ? 'tabindex="-1" aria-hidden="true"' : `aria-label="${esc(r.name)}, ${ROLES[r.role].label}, ${esc(where(r))}. Read story"`}>
+    <span class="top"><span class="tag p-${esc(r.program)}">${esc(r.program)}</span><span class="tag r"><i></i>${ROLES[r.role].label}</span>${speaksEs(r) ? '<span class="tag es" lang="es">Español</span>' : ""}</span>
+    <p class="tn">${esc(r.name)}</p><p class="td">${esc(where(r))}</p>
+    <div class="ph">${p}</div><span class="read" aria-hidden="true">Read story →</span></button>`;
+}
+function report(r, i, list) {
+  const [first, ...rest] = r.quote.split(/(?<=[.!?])\s+/);
+  const nxt = list[i + 1];
+  return `<div class="rep">
+    <button class="x" data-close aria-label="Close story">×</button>
+    <div class="tools">${r.sample ? `<span class="chip">${r.role === "parent" ? "Real quote, placeholder name" : "Sample story"}</span>` : ""}${r.date ? `<span class="chip">${fmt(r.date)}</span>` : ""}<span class="chip">${esc(r.language)}</span></div>
+    <h2 class="big" tabindex="-1">${esc(r.name)}</h2>
+    <p class="desc">${esc(r.description || autoDesc(r))}</p>
+    <p class="lead"><b>“${esc(first)}</b>${rest.length ? " " + esc(rest.join(" ")) : ""}”</p>
+    <div class="story"><h3>In their words</h3>${r.story.map(p => `<p>${esc(p)}</p>`).join("")}</div>
+    <div class="next">
+      <h3>${r.role === "partner" ? "Know a family who could use this?" : "Want this for your family?"}</h3>
+      <p>Search by county to see which programs serve your area. It's free, and the site will reach out to you.</p>
+      <div class="nav">
+        <a class="btn go" href="${FINDER}" target="_blank" rel="noopener">Find a program near you</a>
+        <button class="btn" data-copy>Copy link to this story</button>
+        <span class="copied" data-copied aria-live="polite"></span>
+      </div>
+      <div class="nav">
+        <button class="btn" data-nav="-1" ${i === 0 ? "disabled" : ""}>← Previous</button>
+        <button class="btn" data-nav="1" ${nxt ? "" : "disabled"}>${nxt ? "Next: " + esc(nxt.name) : "Next"} →</button>
+        <span class="cnt">${i + 1} of ${list.length}</span>
+      </div>
+    </div></div>`;
+}
+function render(scroll, focus) {
+  const list = shown();
+  if (!list.some(r => slug(r) === openId)) openId = null;
+  board.innerHTML = list.length ? list.map((r, i) => {
+    const id = slug(r), open = id === openId;
+    return `<article class="slot${open ? " open" : ""}" id="s-${id}" data-id="${id}" data-r="${ROLES[r.role].k}" style="--c:var(${ROLES[r.role].v})">
+      ${open ? `<div class="left">${card(r, true)}</div>${report(r, i, list)}` : card(r, false)}</article>`;
+  }).join("") : `<div class="empty"><p>No stories match these filters yet.</p><button class="btn" data-reset>Show all stories</button></div>`;
+  $("result").textContent = `${list.length} ${list.length === 1 ? "story" : "stories"}`;
+  $("lang").classList.toggle("set", lang !== "all"); $("prog").classList.toggle("set", program !== "all");
+  if (openId) {
+    const el = $("s-" + openId);
+    if (scroll) el?.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
+    if (focus) el?.querySelector(".big")?.focus({ preventScroll: true });
+  }
+}
+function setOpen(id, scroll) {
+  const prev = openId; openId = id;
+  try { history.replaceState(null, "", id ? "#story-" + id : location.pathname + location.search); } catch (e) {}
+  render(scroll, !!id);
+  if (!id && prev) document.querySelector(`#s-${prev} .tc`)?.focus();
+}
+
+pills.addEventListener("click", e => { const b = e.target.closest(".pill"); if (!b) return; role = b.dataset.f; renderPills(); render(false); });
+$("prog").addEventListener("change", e => { program = e.target.value; render(false); });
+$("lang").addEventListener("change", e => { lang = e.target.value; render(false); });
+board.addEventListener("click", e => {
+  if (e.target.closest("[data-reset]")) { role = lang = program = "all"; $("lang").value = $("prog").value = "all"; renderPills(); return render(false); }
+  if (e.target.closest("[data-close]")) return setOpen(null);
+  if (e.target.closest("[data-copy]")) {
+    const url = location.href.split("#")[0] + "#story-" + openId, out = board.querySelector("[data-copied]");
+    const done = ok => { out.textContent = ok ? "Link copied" : url; };
+    try { navigator.clipboard.writeText(url).then(() => done(true), () => done(false)); } catch (err) { done(false); }
+    return;
+  }
+  const nav = e.target.closest("[data-nav]");
+  if (nav) { const list = shown(), i = list.findIndex(r => slug(r) === openId) + +nav.dataset.nav; if (list[i]) setOpen(slug(list[i]), true); return; }
+  const c = e.target.closest(".tc"), s = c && c.closest(".slot");
+  if (s && !s.classList.contains("open")) setOpen(s.dataset.id, true);
+});
+document.addEventListener("keydown", e => {
+  if (!openId || /SELECT|INPUT/.test(e.target.tagName)) return;
+  if (e.key === "Escape") setOpen(null);
+  if (e.key === "ArrowRight" || e.key === "ArrowLeft") document.querySelector(`.slot.open [data-nav="${e.key === "ArrowRight" ? 1 : -1}"]:not(:disabled)`)?.click();
+});
+function fromHash() { const m = location.hash.match(/^#story-([a-z0-9-]+)$/); if (m && live.some(r => slug(r) === m[1])) { openId = m[1]; render(true, true); } }
+window.addEventListener("hashchange", fromHash);
+const bar = $("bar");
+const io = new IntersectionObserver(([en]) => bar.classList.toggle("stuck", !en.isIntersecting), { threshold: 0 });
+const sentinel = document.createElement("div"); bar.before(sentinel); io.observe(sentinel);
+
+function setView(v) {
+  view = v; board.classList.toggle("quick", v === "quick");
+  document.querySelectorAll("#views button").forEach(b => b.setAttribute("aria-pressed", b.dataset.v === v));
+  try { localStorage.setItem("ppStoriesView", v); } catch (e) {}
+}
+$("views").addEventListener("click", e => { const b = e.target.closest("button"); if (b) setView(b.dataset.v); });
+setView(view);
+/* ---- Loading the stories ---- */
+const ROLE_KEYS = { "parent": "parent", "home visitor": "home visitor", "visitor": "home visitor", "site supervisor": "site supervisor", "supervisor": "site supervisor", "partner": "partner" };
+const PROGRAMS = { pat: "PAT", hippy: "HIPPY", vroom: "Vroom" };
+function clean(r, n) {
+  const role = ROLE_KEYS[String(r.role || "").trim().toLowerCase()];
+  const story = Array.isArray(r.story) ? r.story : String(r.story || "").split(/\n\s*\n/);
+  if (!role || !r.name || !r.quote) return null;
+  return { role, name: String(r.name).trim(), description: String(r.description || "").trim(), quote: String(r.quote).trim(),
+    story: story.map(p => String(p).trim()).filter(Boolean), photo_url: String(r.photo_url || "").trim(),
+    program: PROGRAMS[String(r.program || "").trim().toLowerCase()] || String(r.program || "").trim(),
+    county: String(r.county || "").trim().replace(/\s+county$/i, ""), language: String(r.language || "English").trim(),
+    date: /^\d{4}-\d{2}-\d{2}$/.test(String(r.date || "")) ? r.date : "", sample: !!r.sample, _n: r.row || n + 2 };
+}
+function useRows(rows, note) {
+  live = rows.map(clean).filter(Boolean);
+  const n = $("note"); n.hidden = !note; n.textContent = note || "";
+  renderPills(); render(false); fromHash();
+}
+function useSample(why) {
+  useRows(SAMPLE.filter(r => r.show === "yes").map((r, n) => Object.assign({}, r, { sample: true, row: n + 2 })),
+    why + " Parent quotes are real comments from PAT and HIPPY families, shown with placeholder names. Staff and partner stories and all pictures are samples.");
+}
+if (!FEED_URL) useSample("Demo mode: showing sample stories.");
+else {
+  board.innerHTML = '<div class="empty">Loading stories…</div>';
+  const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 10000);
+  fetch(FEED_URL, { signal: ctl.signal })
+    .then(res => { if (!res.ok) throw new Error(res.status); return res.json(); })
+    .then(data => { clearTimeout(timer); const rows = (data && data.stories) || []; rows.length ? useRows(rows, "") : useSample("No stories are published yet, so these are samples."); })
+    .catch(() => { clearTimeout(timer); useSample("The story list couldn't be loaded right now, so these are samples."); });
+}
+
+/* Tell a WordPress page that embeds this in an iframe how tall to make it. */
+if (window.parent !== window) {
+  const send = () => window.parent.postMessage({ type: "pp-stories-height", height: document.documentElement.scrollHeight }, "*");
+  const ro = new ResizeObserver(send); ro.observe(document.body); send();
+}
+}
+</script>
+</body>
+</html>
