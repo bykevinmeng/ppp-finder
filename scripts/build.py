@@ -1,5 +1,6 @@
 """Build the three pages from their templates and the JSON files in data/, and the
-Apps Script backend (apps-script/Code.gs) from apps-script/Code.template.gs.
+two Apps Script backends: apps-script/Code.gs (the "I'm interested" form) and
+apps-script/SiteUpdates.gs (the site update form), from their .template.gs files.
 
     index.html   the finder families use              (from template.html)
     update.html  the form sites use to send updates   (from src/update.html)
@@ -9,7 +10,7 @@ Usage (from the repo root):
     python3 scripts/clean.py "Site Update 2025-26.xlsx" > data/sites.json
     python3 scripts/build.py
 
-Code.gs needs apps-script/config.json (not committed, since it holds email
+Both backends need apps-script/config.json (not committed, since it holds email
 addresses). Copy apps-script/config.example.json to start one.
 """
 import hashlib
@@ -18,6 +19,8 @@ import os
 
 root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 read = lambda p: open(os.path.join(root, p), encoding='utf-8').read()
+# A web app address from an environment variable or a file in apps-script/. Blank until it is deployed.
+url = lambda env, p: os.environ.get(env, read(p).strip() if os.path.exists(os.path.join(root, p)) else '')
 
 sites = read('data/sites.json')
 counties = read('data/co_counties.json')
@@ -31,7 +34,9 @@ fill = {
     '__SHARED__': read('src/shared.js'),
     '__BASE_CSS__': read('src/base.css'),
     # The Google Apps Script web app that receives "I'm interested" requests.
-    '__FORM_URL__': os.environ.get('FORM_URL', read('apps-script/form-url.txt').strip()),
+    '__FORM_URL__': url('FORM_URL', 'apps-script/form-url.txt'),
+    # The Google Apps Script web app that receives site updates.
+    '__UPDATE_URL__': url('UPDATE_URL', 'apps-script/update-url.txt'),
 }
 
 for source, target in (('template.html', 'index.html'), ('src/update.html', 'update.html'), ('src/admin.html', 'admin.html')):
@@ -62,5 +67,19 @@ if os.path.exists(cfg_path):
     with open(os.path.join(root, 'apps-script/Code.gs'), 'w', encoding='utf-8') as f:
         f.write(gs)
     print('Wrote apps-script/Code.gs')
+
+    # The site update backend checks each update against this list, so a site can
+    # only update its own listing and only with real counties.
+    update_sites = {s['key']: {'name': s['name'], 'program': s['program'], 'email': s['email'],
+                               'website': s['website'], 'counties': s['counties']}
+                    for s in json.loads(sites)}
+    gs = (read('apps-script/SiteUpdates.template.gs')
+          .replace('__TEST_EMAIL__', cfg['test_email'])
+          .replace('__INTAKE_EMAIL__', cfg.get('updates_email') or cfg['intake_email'])
+          .replace('__COUNTY_NAMES__', fill['__COUNTY_NAMES__'])
+          .replace('__SITES__', json.dumps(update_sites, indent=2, ensure_ascii=False)))
+    with open(os.path.join(root, 'apps-script/SiteUpdates.gs'), 'w', encoding='utf-8') as f:
+        f.write(gs)
+    print('Wrote apps-script/SiteUpdates.gs')
 else:
-    print('Skipped apps-script/Code.gs (no apps-script/config.json)')
+    print('Skipped apps-script/Code.gs and SiteUpdates.gs (no apps-script/config.json)')

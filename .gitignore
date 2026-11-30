@@ -3,3 +3,4 @@ __pycache__/
 node_modules/
 apps-script/config.json
 apps-script/Code.gs
+apps-script/SiteUpdates.gs

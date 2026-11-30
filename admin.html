@@ -158,6 +158,13 @@ dialog::backdrop{background:rgba(10,20,20,.5)}
 .pubsite{border:1px solid var(--line);border-radius:var(--r);padding:12px 16px;display:grid;gap:4px}
 .pubsite .reqtop h3{font-size:16px}
 .flag{font-size:14px;padding:8px 0;border-top:1px solid var(--line)}
+.sync{display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:var(--teal-soft);border-radius:var(--r);padding:12px 14px;font-size:14px}
+.sync .msg{flex:1 1 240px;color:var(--teal-deep)}
+.sync .msg.bad{color:var(--bad)}
+.sync input{flex:0 1 220px;background:var(--surface)}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--ok);margin-right:6px;vertical-align:1px}
+.dot.off{background:var(--unk)}
+.dot.bad{background:var(--bad)}
 code{font-family:ui-monospace,Consolas,monospace;font-size:.92em;background:var(--field);border-radius:4px;padding:1px 5px}
 @media (max-width:820px){
   .tiles{grid-template-columns:1fr 1fr}
@@ -169,7 +176,7 @@ code{font-family:ui-monospace,Consolas,monospace;font-size:.92em;background:var(
 
 <div class="wrap gutter">
  <div class="inner">
-  <div class="proto"><b>Prototype for review.</b> In the live version this screen sits behind the Parent Possible staff login. Here, edits and update requests are saved in this browser only, and nothing reaches the finder until the site list is downloaded and published.</div>
+  <div class="proto" id="proto"><b>Prototype for review.</b> In the live version this screen sits behind the Parent Possible staff login. Here, edits and update requests are saved in this browser only, and nothing reaches the finder until the site list is downloaded and published.</div>
 
   <header class="head">
     <div>
@@ -1281,6 +1288,11 @@ const PUBLISHED=[
 ;
 const COUNTIES=["Adams", "Alamosa", "Arapahoe", "Archuleta", "Baca", "Bent", "Boulder", "Broomfield", "Chaffee", "Cheyenne", "Clear Creek", "Conejos", "Costilla", "Crowley", "Custer", "Delta", "Denver", "Dolores", "Douglas", "Eagle", "El Paso", "Elbert", "Fremont", "Garfield", "Gilpin", "Grand", "Gunnison", "Hinsdale", "Huerfano", "Jackson", "Jefferson", "Kiowa", "Kit Carson", "La Plata", "Lake", "Larimer", "Las Animas", "Lincoln", "Logan", "Mesa", "Mineral", "Moffat", "Montezuma", "Montrose", "Morgan", "Otero", "Ouray", "Park", "Phillips", "Pitkin", "Prowers", "Pueblo", "Rio Blanco", "Rio Grande", "Routt", "Saguache", "San Juan", "San Miguel", "Sedgwick", "Summit", "Teller", "Washington", "Weld", "Yuma"];
 const DATA_VERSION='4fcbed0e37';
+// The site updates Google Sheet's web app. When it is set, this screen loads update requests from the sheet
+// and writes approvals back, so every staff computer sees the same list. Blank means prototype mode.
+const UPDATE_URL='https://script.google.com/macros/s/AKfycbxCxqO-Hshi74FhRwY5uvBRrIfWdfm7uOhRV4Byapy1QvE4lbiCa6IuaqUm7KIdyJH5fQ/exec';
+const LIVE=/^https:\/\//.test(UPDATE_URL);
+const KEY_KEY='ppFinderStaffKey';
 
 const $=s=>document.querySelector(s);
 const esc=PP.esc;
@@ -1417,18 +1429,19 @@ function requestCard(r){
 function renderRequests(){
   const waiting=requests.filter(r=>r.state==='pending'),handled=requests.filter(r=>r.state!=='pending');
   $('#p-requests').innerHTML=`
+    ${syncBox()}
     <p class="intro">Sites send these from the <a href="update.html">update form</a>. Nothing a site sends reaches the finder until someone here approves it. Each change shows how far it reaches: every county the site serves, or one county only.</p>
     ${waiting.length?waiting.map(requestCard).join(''):'<div class="empty">No update requests are waiting.</div>'}
     <details class="group"><summary>Add a request from an update code</summary>
       <div style="padding:14px 16px;display:grid;gap:10px">
-        <p class="note">Prototype only. In the live version requests arrive here on their own. For now, a site can copy an update code from the form and email it, and you paste it here.</p>
+        <p class="note">${LIVE?'Updates from the sheet show up here on their own. Use this for a code a site emailed you instead.':'Prototype only. In the live version requests arrive here on their own. For now, a site can copy an update code from the form and email it, and you paste it here.'}</p>
         <textarea id="code" aria-label="Update code" placeholder="PP-UPDATE:..."></textarea>
         <div class="actions"><button class="btn teal" type="button" id="codeAdd">Add request</button></div>
       </div></details>
     ${handled.length?`<details class="group"><summary>Handled requests <span class="count">${handled.length}</span></summary>
       ${handled.slice().reverse().map(r=>`<div class="arow"><span class="nm">${esc(r.siteName)} ${badge(r)}</span>
-        <span class="tx">${r.state==='approved'?`Approved ${esc(PP.fmtDate(r.handled))}, ${r.accepted} of ${r.total} changes accepted`:`Rejected ${esc(PP.fmtDate(r.handled))}`} · sent by ${esc(r.by.name)}</span>
-        <span class="actions">${r.state==='rejected'?`<button class="btn ghost small" type="button" data-reopen="${esc(r.id)}">Reopen</button>`:''}<button class="btn ghost small" type="button" data-forget="${esc(r.id)}">Delete</button></span></div>`).join('')}
+        <span class="tx">${handledText(r)} · sent by ${esc(r.by.name)}${r.unsynced?' · <b>not saved to the sheet yet</b>':''}</span>
+        <span class="actions">${r.state==='rejected'||elsewhere(r)?`<button class="btn ghost small" type="button" data-reopen="${esc(r.id)}">Reopen</button>`:''}${r.fromSheet?'':`<button class="btn ghost small" type="button" data-forget="${esc(r.id)}">Delete</button>`}</span></div>`).join('')}
       </details>`:''}`;
 }
 function uniqueKey(k){let out=k,n=2;while(byKey(out)||pubByKey(out))out=k+'-'+n++;return out}
@@ -1446,8 +1459,8 @@ function approve(r,card){
     site.key=uniqueKey(PP.slug(site.program+' '+site.name));r.siteKey=site.key;sites.push(site);
   }
   if(r.confirmAll&&picked.has('all'))site.verified=r.date;
-  Object.assign(r,{state:'approved',handled:PP.today(),accepted:picked.size,total});
-  saveRequests();saveSites();
+  Object.assign(r,{state:'approved',handled:PP.today(),accepted:picked.size,total,approvedHere:true});
+  saveRequests();saveSites();markSheet(r);
   PP.toast(total?'Approved. Publish to show it on the finder.':'Marked as handled.');
 }
 $('#p-requests').addEventListener('click',e=>{
@@ -1456,10 +1469,13 @@ $('#p-requests').addEventListener('click',e=>{
   if(card){
     const r=requests.find(x=>x.id===card.dataset.req);
     if(b.dataset.act==='approve')approve(r,card);
-    if(b.dataset.act==='reject'){Object.assign(r,{state:'rejected',handled:PP.today()});saveRequests();renderAll();PP.toast('Rejected. You can reopen it under Handled requests.')}
+    if(b.dataset.act==='reject'){Object.assign(r,{state:'rejected',handled:PP.today()});saveRequests();renderAll();markSheet(r);PP.toast('Rejected. You can reopen it under Handled requests.')}
     return;
   }
-  if(b.dataset.reopen){const r=requests.find(x=>x.id===b.dataset.reopen);r.state='pending';saveRequests();renderAll()}
+  if(b.dataset.reopen){const r=requests.find(x=>x.id===b.dataset.reopen);Object.assign(r,{state:'pending',handled:''});delete r.approvedHere;saveRequests();renderAll();markSheet(r)}
+  if(b.id==='syncGo'){const k=$('#staffKey').value.trim();if(!k)return;PP.write(KEY_KEY,k);loadSheet()}
+  if(b.id==='syncNow')loadSheet();
+  if(b.id==='syncOff'){PP.write(KEY_KEY,null);sync={state:'off'};renderAll()}
   if(b.dataset.forget){requests=requests.filter(x=>x.id!==b.dataset.forget);saveRequests();renderAll()}
   if(b.id==='codeAdd'){
     const r=PP.decode($('#code').value);
@@ -1471,6 +1487,80 @@ $('#p-requests').addEventListener('click',e=>{
     r.state='pending';requests.push(r);saveRequests();renderAll();PP.toast('Request added.');
   }
 });
+
+$('#p-requests').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='staffKey'){e.preventDefault();$('#syncGo').click()}});
+
+/* ---------- Syncing with the site updates sheet ---------- */
+let sync={state:LIVE&&PP.read(KEY_KEY,null)?'loading':'off'};
+const SYNC_ERR={bad_key:"That staff password isn't right.",locked:'Too many wrong passwords. Try again after the top of the hour.',
+  no_staff_key:'The sheet has no staff password yet. In Apps Script, open Project Settings > Script Properties and add STAFF_KEY.',
+  network:"Couldn't reach the site updates sheet. Check the connection and try again."};
+// Approved on another computer: the request is handled, but its changes are in that computer's unpublished edits.
+const elsewhere=r=>r.state==='approved'&&r.fromSheet&&!r.approvedHere;
+function handledText(r){
+  if(r.state==='rejected')return `Rejected ${esc(PP.fmtDate(r.handled))}`;
+  const n=r.total!=null?`, ${r.accepted} of ${r.total} changes accepted`:'';
+  return elsewhere(r)?`Approved on another computer ${esc(PP.fmtDate(r.handled))}${n}. Its changes are in that computer's unpublished edits. Reopen it to approve it here instead.`
+    :`Approved ${esc(PP.fmtDate(r.handled))}${n}`;
+}
+function syncBox(){
+  if(!LIVE)return '';
+  if(sync.state==='off'||sync.state==='error'&&!PP.read(KEY_KEY,null))
+    return `<div class="sync"><span class="msg${sync.msg?' bad':''}"><span class="dot ${sync.msg?'bad':'off'}"></span>${esc(sync.msg||'Enter the staff password to load updates from the site updates sheet.')}</span>
+      <input id="staffKey" type="password" autocomplete="current-password" aria-label="Staff password" placeholder="Staff password">
+      <button class="btn teal small" type="button" id="syncGo">Connect</button></div>`;
+  const text=sync.state==='loading'?'Loading updates from the sheet…':sync.state==='error'?sync.msg
+    :`Synced with the site updates sheet at ${sync.at.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})}${sync.test?' (the sheet is in test mode)':''}.`;
+  return `<div class="sync"><span class="msg${sync.state==='error'?' bad':''}"><span class="dot${sync.state==='error'?' bad':''}"></span>${esc(text)}</span>
+    <button class="btn ghost small" type="button" id="syncNow">Refresh</button><button class="btn ghost small" type="button" id="syncOff">Disconnect</button></div>`;
+}
+async function callSheet(body){
+  // Sent as text/plain so the browser makes a simple request with no CORS preflight, which Apps Script can't answer.
+  let out;
+  try{
+    const res=await fetch(UPDATE_URL,{method:'POST',body:JSON.stringify(Object.assign({key:PP.read(KEY_KEY,'')},body)),headers:{'Content-Type':'text/plain;charset=utf-8'}});
+    out=await res.json();
+  }catch(e){out={ok:false,error:'network'}}
+  if(!out.ok&&(out.error==='bad_key'||out.error==='no_staff_key'))PP.write(KEY_KEY,null);
+  return out;
+}
+let loading=false;
+async function loadSheet(){
+  if(!LIVE||!PP.read(KEY_KEY,null)||loading)return;
+  loading=true;
+  if(sync.state!=='ok'){sync={state:'loading'};renderRequests()}
+  const out=await callSheet({action:'list'});
+  loading=false;
+  if(!out.ok){sync={state:'error',msg:SYNC_ERR[out.error]||SYNC_ERR.network};renderAll();return}
+  // The sheet decides each request's state, except for a change made here that hasn't reached the sheet yet.
+  const retry=[];
+  out.requests.forEach(rr=>{
+    if(!rr||typeof rr.id!=='string'||!Array.isArray(rr.changes))return;
+    rr.changes=rr.changes.filter(c=>c&&(c.field==='enrollment'?STATUS_OPTS.includes(c.to)&&COUNTIES.includes(c.county):c.field in PP.FIELDS));
+    const local=requests.find(x=>x.id===rr.id);
+    if(!local){requests.push(rr);return}
+    local.fromSheet=true;
+    if(local.unsynced){retry.push(local);return}
+    if(local.state!==rr.state&&!(local.state==='approved'&&rr.state==='approved')){
+      Object.assign(local,{state:rr.state,handled:rr.handled});
+      if(rr.state!=='approved')delete local.approvedHere;
+    }
+    if(rr.total!=null)Object.assign(local,{accepted:rr.accepted,total:rr.total});
+  });
+  sync={state:'ok',at:new Date(),test:!!out.testMode};
+  saveRequests();renderAll();
+  retry.forEach(markSheet);
+}
+async function markSheet(r){
+  if(!LIVE||!PP.read(KEY_KEY,null)||!r.fromSheet)return;
+  const out=await callSheet({action:'mark',id:r.id,state:r.state,accepted:r.accepted||0,total:r.total||0});
+  if(out.ok)delete r.unsynced;
+  else{r.unsynced=true;PP.toast("Saved on this computer, but the sheet didn't update. It will try again on the next refresh.")}
+  saveRequests();renderAll();
+}
+// Pick up new updates while the screen is open: on return to the tab, and every minute while it is showing.
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')loadSheet()});
+setInterval(()=>{if(document.visibilityState==='visible')loadSheet()},60000);
 
 /* ---------- Needs attention ---------- */
 const GROUPS=[
@@ -1740,7 +1830,9 @@ if(draft){
   const same=sites.length===PUBLISHED.length&&sites.every(s=>{const p=pubByKey(s.key);return p&&canon(p)===canon(s)});
   if(same){draft=null;PP.write(PP.DRAFT_KEY,null);sites=PP.copy(PUBLISHED)}
 }
+if(LIVE)$('#proto').innerHTML='<b>Prototype for review.</b> Update requests sync with the site updates Google Sheet, so every staff computer sees the same list. Unpublished edits are still saved on this computer only, so publish from the computer where you approved them.';
 renderAll();
+loadSheet();
 showTab(['requests','attention','sites','publish'].includes(location.hash.slice(1))?location.hash.slice(1):'requests');
 </script>
 

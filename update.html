@@ -125,13 +125,14 @@ dialog::backdrop{background:rgba(10,20,20,.5)}
 .who{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
 .next{margin:0;padding-left:20px;display:grid;gap:6px}
 .preview{background:var(--field);border:1px solid var(--line);border-radius:8px;padding:12px;font-size:14px;white-space:pre-wrap;overflow-wrap:anywhere;max-height:320px;overflow:auto}
+.hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
 .linkbox{font-size:14px;background:var(--field);border-radius:8px;padding:10px 12px;overflow-wrap:anywhere}
 @media (max-width:560px){.seg{grid-template-columns:1fr 1fr}}
 </style>
 
 <div class="wrap gutter">
  <div class="inner narrow">
-  <div class="proto"><b>Prototype for review.</b> Updates are not sent anywhere yet. They are saved in this browser so the <a href="admin.html">staff review screen</a> can show them.</div>
+  <div class="proto" id="proto"><b>Prototype for review.</b> Updates are not sent anywhere yet. They are saved in this browser so the <a href="admin.html">staff review screen</a> can show them.</div>
 
   <header class="head">
     <p class="eyebrow">For PAT and HIPPY program staff</p>
@@ -216,6 +217,7 @@ dialog::backdrop{background:rgba(10,20,20,.5)}
         <label class="check"><input type="checkbox" id="confirmAll"> <span>I checked the whole listing, and everything on it is correct as of today.</span></label>
       </section>
 
+      <div class="hp" aria-hidden="true"><label for="company">Company</label><input id="company" tabindex="-1" autocomplete="off"></div>
       <p class="err" id="err" hidden role="alert"></p>
       <div class="actions"><button class="btn" type="submit">Review my update</button></div>
     </div>
@@ -227,6 +229,7 @@ dialog::backdrop{background:rgba(10,20,20,.5)}
       <p class="help" id="reviewSub" style="margin-top:4px"></p>
     </div>
     <div id="reviewList"></div>
+    <p class="err" id="sendErr" hidden role="alert"></p>
     <div class="actions">
       <button class="btn" type="button" id="send">Send to Parent Possible</button>
       <button class="btn ghost" type="button" id="back">Go back and edit</button>
@@ -241,12 +244,14 @@ dialog::backdrop{background:rgba(10,20,20,.5)}
       <li id="nextAsk"></li>
     </ol>
     <div class="linkbox" id="bookmark"></div>
-    <span class="lbl">Prototype: this is the email Parent Possible would get</span>
-    <div class="preview" id="preview"></div>
+    <div id="protoDone" style="display:grid;gap:14px">
+      <span class="lbl">Prototype: this is the email Parent Possible would get</span>
+      <div class="preview" id="preview"></div>
+    </div>
     <div class="actions">
       <button class="btn" type="button" id="again">Update another program</button>
       <button class="btn ghost" type="button" id="copyCode">Copy update code</button>
-      <span class="note">Prototype only: the code can be pasted into the staff screen on another computer.</span>
+      <span class="note" id="codeNote">Prototype only: the code can be pasted into the staff screen on another computer.</span>
     </div>
   </section>
  </div>
@@ -1282,6 +1287,10 @@ const SITES=[
 ;
 const COUNTIES=["Adams", "Alamosa", "Arapahoe", "Archuleta", "Baca", "Bent", "Boulder", "Broomfield", "Chaffee", "Cheyenne", "Clear Creek", "Conejos", "Costilla", "Crowley", "Custer", "Delta", "Denver", "Dolores", "Douglas", "Eagle", "El Paso", "Elbert", "Fremont", "Garfield", "Gilpin", "Grand", "Gunnison", "Hinsdale", "Huerfano", "Jackson", "Jefferson", "Kiowa", "Kit Carson", "La Plata", "Lake", "Larimer", "Las Animas", "Lincoln", "Logan", "Mesa", "Mineral", "Moffat", "Montezuma", "Montrose", "Morgan", "Otero", "Ouray", "Park", "Phillips", "Pitkin", "Prowers", "Pueblo", "Rio Blanco", "Rio Grande", "Routt", "Saguache", "San Juan", "San Miguel", "Sedgwick", "Summit", "Teller", "Washington", "Weld", "Yuma"];
 const DATA_VERSION='4fcbed0e37';
+// The Google Apps Script web app that saves each update to the "Site updates" sheet and emails Parent Possible.
+// Empty means prototype mode: the update is only saved in this browser and the email is shown instead.
+const UPDATE_URL='https://script.google.com/macros/s/AKfycbxCxqO-Hshi74FhRwY5uvBRrIfWdfm7uOhRV4Byapy1QvE4lbiCa6IuaqUm7KIdyJH5fQ/exec';
+const LIVE=/^https:\/\//.test(UPDATE_URL);
 
 const $=s=>document.querySelector(s);
 const esc=PP.esc;
@@ -1441,9 +1450,32 @@ function emailText(r){
     new URL('admin.html',location.href).href.split('?')[0],
   ].filter(l=>l!==null).join('\n');
 }
-$('#send').addEventListener('click',()=>{
+const SEND_ERR={busy:'Parent Possible is getting a lot of updates right now. Please try again in an hour.',
+  unknown_site:"We couldn't find your program on the list. Reload the page and try again.",
+  bad_sender:'Check your name and work email in step 4.'};
+$('#send').addEventListener('click',async()=>{
+  const btn=$('#send');
+  $('#sendErr').hidden=true;
+  if(LIVE){
+    // Sent as text/plain so the browser makes a simple request with no CORS preflight, which Apps Script can't answer.
+    btn.disabled=true;btn.textContent='Sending…';
+    try{
+      const res=await fetch(UPDATE_URL,{method:'POST',body:JSON.stringify(Object.assign({company:$('#company').value},request)),headers:{'Content-Type':'text/plain;charset=utf-8'}});
+      const out=await res.json();
+      if(!out.ok)throw new Error(out.error||'failed');
+    }catch(err){
+      $('#sendErr').textContent=(SEND_ERR[err.message]||"We couldn't send your update. Please try again in a few minutes.")+' If it keeps happening, email Parent Possible.';
+      $('#sendErr').hidden=false;
+      return;
+    }finally{
+      btn.disabled=false;btn.textContent='Send to Parent Possible';
+    }
+  }
+  // Also kept in this browser, so a demo on one computer shows the request on the staff screen straight away.
   const queue=PP.read(PP.REQ_KEY,[]);
   queue.push(request);PP.write(PP.REQ_KEY,queue);
+  $('#protoDone').hidden=LIVE;
+  $('#codeNote').textContent=LIVE?'Parent Possible already has this. The code is a backup copy of your update.':'Prototype only: the code can be pasted into the staff screen on another computer.';
   $('#doneH').textContent=`Thank you, ${request.by.name.split(' ')[0]}. Your update is with Parent Possible.`;
   $('#nextAsk').textContent=`Parent Possible will ask you to confirm enrollment again in about a month. Answers older than ${PP.STALE_DAYS} days stop showing on the finder.`;
   const link=request.isNew?'':new URL('update.html?site='+request.siteKey,location.href).href;
@@ -1455,6 +1487,8 @@ $('#send').addEventListener('click',()=>{
 $('#copyCode').addEventListener('click',async()=>{PP.toast(await PP.clip(PP.encode(request))?'Update code copied':'Could not copy. Try another browser.')});
 $('#again').addEventListener('click',()=>{$('#site').value='';pick('');$('#note').value='';show('#f');scrollTo(0,0)});
 
+
+if(LIVE)$('#proto').innerHTML='<b>Prototype for review.</b> Updates go to the Parent Possible site updates sheet. Nothing changes on the finder until staff approve it on the <a href="admin.html">staff screen</a>.';
 
 // Open on a site straight away when the link names one.
 (function start(){

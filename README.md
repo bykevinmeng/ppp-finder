@@ -12,6 +12,7 @@ Built by Duke Global Research and Consulting for Parent Possible, fall 2026.
 | `template.html` | The source for `index.html`, before the data is filled in. Edit this, not `index.html`. |
 | `update.html` | The form a PAT or HIPPY site uses to send Parent Possible an update. Built from `src/update.html`. |
 | `admin.html` | The Parent Possible staff screen: review update requests, see what needs attention, edit sites, publish. Built from `src/admin.html`. |
+| `apps-script/` | The two Google Apps Script backends: `Code.template.gs` for the "I'm interested" form and `SiteUpdates.template.gs` for site updates. `scripts/build.py` turns each into a `.gs` file to paste into its Google Sheet. |
 | `src/shared.js`, `src/base.css` | Rules and styles the pages share, such as how long an enrollment answer stays current. |
 | `data/sites.json` | The one approved site list. All three pages read it. It starts as the 33 PAT and HIPPY sites cleaned from the "Overall" tab of the Site Update spreadsheet. |
 | `data/co_counties.json` | Colorado county map shapes. |
@@ -36,15 +37,29 @@ The staff screen's "Needs attention" tab is worked out from the list each time i
 
 The finder shows enrollment only once at least one site has a current answer. The real list has none yet, so the finder looks the same as before. To see the whole workflow, open `admin.html`, go to Publish > Demo tools > Load sample data, then use "Preview in the finder". Sample data stays in that browser and is never written to `data/sites.json`.
 
-### What is still a prototype
+### The site updates sheet
 
-There is no server yet, so:
+Site updates go to a Google Sheet through an Apps Script web app, the same way Kevin's "I'm interested" form does. Each update becomes a row in the sheet's "Site updates" tab, and Parent Possible gets an email about it. The staff screen loads the rows from the sheet and writes "Approved" or "Rejected" back, so every staff computer sees the same list. Staff can also change the Status column by hand in the sheet.
 
-- The update form does not send anything. It shows the email Parent Possible would get and saves the request in the same browser, where the staff screen picks it up. A request can also be copied as a code and pasted into the staff screen on another computer.
-- The staff screen has no login and keeps unpublished edits in the browser it was opened in.
-- Publishing is the three manual steps above.
+Until the web app address is in `apps-script/update-url.txt`, the form and the staff screen work as a prototype: updates are saved only in the browser they were sent from.
 
-The live version needs the update form to post to a form service or a WordPress form, the staff screen to sit behind the WordPress login, and publishing to be one button.
+To set it up:
+
+1. Copy `apps-script/config.example.json` to `apps-script/config.json` and fill in the emails. It isn't committed. `test_email` gets every email while the script is in test mode, `intake_email` is Parent Possible's inbox, and an optional `updates_email` sends site updates somewhere other than the intake inbox.
+2. Run `python3 scripts/build.py`. It writes `apps-script/SiteUpdates.gs`.
+3. Make a Google Sheet called "Program Finder site updates". Open Extensions > Apps Script, replace everything with `SiteUpdates.gs`, and save.
+4. In the Apps Script editor, open Project Settings > Script Properties and add `STAFF_KEY` with a password for Parent Possible staff. The staff screen asks for it, and only someone with it can read or mark updates. It never goes in the code or in git.
+5. Select the `authorize` function and press Run, then allow access.
+6. Deploy > New deployment > Web app. Execute as: Me. Who has access: Anyone. Copy the web app address.
+7. Paste the address into `apps-script/update-url.txt`, run `python3 scripts/build.py`, and commit.
+
+The script starts in test mode, so every email goes only to `test_email`. Set `TEST_MODE` to `false` in the script when Parent Possible is ready. The script keeps its own copy of the site list, so rebuild and paste in `SiteUpdates.gs` again whenever `data/sites.json` changes. When redeploying, use Manage deployments > Edit, so the web app address stays the same.
+
+Still a prototype:
+
+- Unpublished edits, meaning approved changes that aren't on the finder yet, stay on the computer that approved them. Publish from that computer. If another computer shows a request as "Approved on another computer", its changes are on that other computer.
+- Publishing is the three manual steps above. The live version could make it one button.
+- The staff password is one shared password. A real login would come from Parent Possible's Google accounts or WordPress.
 
 ## Start over from the spreadsheet
 
@@ -94,7 +109,7 @@ The update form and the staff screen are in English only, since program and Pare
 - Agree with Parent Possible who reviews update requests, and how often sites are asked to confirm enrollment.
 - Redeploy the Apps Script backend after running `python3 scripts/build.py` with `apps-script/config.json`. It now finds sites by their stable `key` instead of their position in the list, and skips referral emails that staff have marked as bouncing. The finder sends both, so the backend deployed now keeps working until then.
 - When `data/sites.json` changes (a new site, a new email, a bouncing email), rebuild and redeploy the backend too, since it keeps its own copy of each site's email.
-- Give the update form somewhere to send requests, put the staff screen behind a login, and remove the "Prototype for review" banners in `src/update.html` and `src/admin.html` (see "What is still a prototype").
+- Deploy the site updates sheet (see "The site updates sheet"), agree who holds the staff password, and remove the "Prototype for review" banners in `src/update.html` and `src/admin.html`.
 
 - The interest form is a mock. It shows the email it would send but doesn't send anything. Sending needs a form service (for example Formspree or a WordPress form plugin like Gravity Forms) and Parent Possible's intake email for the CC.
 - Only 12 of 33 sites have an email on file (all 11 HIPPY sites and Roots Family Center PAT). Requests for the other sites go to Parent Possible to forward.
