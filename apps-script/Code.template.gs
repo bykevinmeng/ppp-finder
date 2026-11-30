@@ -24,7 +24,8 @@ var INTAKE_EMAIL = '__INTAKE_EMAIL__';
 // Safety cap so a spammer can't use up the account's daily email quota.
 var MAX_PER_HOUR = 30;
 
-// Site id -> site name, program, email. Built from data/sites.json.
+// Site key -> site name, program, email. Built from data/sites.json.
+// The email is blank when it is missing or marked as bouncing on the staff screen.
 var SITES = __SITES__;
 
 var HEADERS = [
@@ -46,7 +47,7 @@ function doPost(e) {
     // Honeypot: real visitors never see or fill the "company" field. Bots do.
     if (d.company) return json_({ ok: true });
 
-    var site = SITES[String(d.siteId)];
+    var site = SITES[String(d.siteKey)];
     if (!site) return json_({ ok: false, error: 'unknown_site' });
 
     var name = clean_(d.name, 80);
